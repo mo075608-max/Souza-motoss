@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Souza Motos</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Roboto', sans-serif;
+}
+
+body {
+  background: #0a0a0a;
+  color: white;
+}
+
+/* HEADER */
+header {
+  padding: 18px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 600;
+  background: linear-gradient(90deg, #7f0000, #b30000);
+}
+
+/* BUSCA */
+.search-box {
+  padding: 12px;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: none;
+  background: #1a1a1a;
+  color: white;
+}
+
+/* LISTA */
+.container {
+  padding: 12px;
+}
+
+/* CARD */
+.card {
+  background: #141414;
+  border-radius: 16px;
+  margin-bottom: 18px;
+  overflow: hidden;
+  border-left: 6px solid #ff1a1a;
+  box-shadow: 0 6px 20px rgba(255,0,0,0.3);
+}
+
+.card img {
+  width: 100%;
+  height: 180px;
+  object-fit: cover;
+}
+
+.info {
+  padding: 14px;
+}
+
+/* TEXTO DESTACADO */
+.info p {
+  margin: 8px 0;
+  font-size: 15px;
+}
+
+.label {
+  font-weight: 700;
+  color: #ff4d4d;
+}
+
+.valor {
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* BOTÕES */
+.actions {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px;
+}
+
+button {
+  border: none;
+  padding: 10px;
+  border-radius: 10px;
+  font-weight: bold;
+}
+
+.edit { background: #ff9800; }
+.delete { background: #ff1a1a; color: white; }
+
+/* FAB */
+.fab {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: #ff1a1a;
+  width: 65px;
+  height: 65px;
+  border-radius: 50%;
+  font-size: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* MODAL */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  background: rgba(0,0,0,0.95);
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-content {
+  background: #141414;
+  width: 90%;
+  padding: 20px;
+  border-radius: 16px;
+}
+
+/* FORM */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+.form-group label {
+  margin-bottom: 5px;
+  color: #ff4d4d;
+}
+
+.form-group input {
+  width: 100%;
+  padding: 12px;
+  border-radius: 10px;
+  border: none;
+  background: #0a0a0a;
+  color: white;
+}
+
+input[type="file"] {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.save {
+  background: #ff1a1a;
+  width: 100%;
+  margin-top: 15px;
+}
+
+.cancel {
+  background: #444;
+  width: 100%;
+  margin-top: 10px;
+  color: white;
+}
+</style>
+</head>
+
+<body>
+
+<header>🏍️ Souza Motos</header>
+
+<div class="search-box">
+  <input type="text" id="busca" placeholder="🔍 Buscar pela placa...">
+</div>
+
+<div class="container" id="lista"></div>
+
+<div class="fab" onclick="abrirModal()">+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+  <div class="modal-content">
+
+    <h3 style="text-align:center;">Cadastro de Moto</h3>
+
+    <input type="file" id="foto">
+
+    <div class="form-group">
+      <label>Placa</label>
+      <input type="text" id="placa">
+    </div>
+
+    <div class="form-group">
+      <label>Última Revisão</label>
+      <input type="date" id="revisao">
+    </div>
+
+    <div class="form-group">
+      <label>Troca de Óleo</label>
+      <input type="date" id="oleo">
+    </div>
+
+    <div class="form-group">
+      <label>Chegada na Loja</label>
+      <input type="date" id="chegada">
+    </div>
+
+    <button class="save" onclick="salvar()">Salvar</button>
+    <button class="cancel" onclick="fecharModal()">Cancelar</button>
+
+  </div>
+</div>
+
+<script>
+let motos = JSON.parse(localStorage.getItem("motos")) || [];
+let editIndex = null;
+
+function abrirModal(index=null){
+  modal.style.display = "flex";
+
+  if(index !== null){
+    editIndex = index;
+    let m = motos[index];
+    placa.value = m.placa;
+    revisao.value = m.revisao;
+    oleo.value = m.oleo;
+    chegada.value = m.chegada;
+  } else {
+    editIndex = null;
+    placa.value = "";
+    revisao.value = "";
+    oleo.value = "";
+    chegada.value = "";
+  }
+}
+
+function fecharModal(){
+  modal.style.display = "none";
+}
+
+function salvar(){
+  let file = foto.files[0];
+
+  if(file){
+    let reader = new FileReader();
+    reader.onload = e => salvarDados(e.target.result);
+    reader.readAsDataURL(file);
+  } else {
+    salvarDados(null);
+  }
+}
+
+function salvarDados(img){
+  let moto = {
+    imagem: img,
+    placa: placa.value,
+    revisao: revisao.value,
+    oleo: oleo.value,
+    chegada: chegada.value
+  };
+
+  if(editIndex !== null){
+    motos[editIndex] = moto;
+  } else {
+    motos.push(moto);
+  }
+
+  localStorage.setItem("motos", JSON.stringify(motos));
+  fecharModal();
+  listar();
+}
+
+function listar(){
+  let lista = document.getElementById("lista");
+  let filtro = document.getElementById("busca").value.toLowerCase();
+
+  lista.innerHTML = "";
+
+  motos
+    .filter(m => m.placa.toLowerCase().includes(filtro))
+    .forEach((m, i) => {
+      lista.innerHTML += `
+        <div class="card">
+          ${m.imagem ? `<img src="${m.imagem}">` : ""}
+          <div class="info">
+            <p><span class="label">Placa:</span> <span class="valor">${m.placa}</span></p>
+            <p><span class="label">Revisão:</span> <span class="valor">${m.revisao}</span></p>
+            <p><span class="label">Óleo:</span> <span class="valor">${m.oleo}</span></p>
+            <p><span class="label">Chegada:</span> <span class="valor">${m.chegada}</span></p>
+          </div>
+          <div class="actions">
+            <button class="edit" data-index="${i}">Editar</button>
+            <button class="delete" data-index="${i}">Excluir</button>
+          </div>
+        </div>
+      `;
+    });
+}
+
+document.addEventListener("click", function(e){
+
+  if(e.target.classList.contains("delete")){
+    let i = e.target.getAttribute("data-index");
+
+    if(confirm("Excluir moto?")){
+      motos.splice(i,1);
+      localStorage.setItem("motos", JSON.stringify(motos));
+      listar();
+    }
+  }
+
+  if(e.target.classList.contains("edit")){
+    let i = e.target.getAttribute("data-index");
+    abrirModal(i);
+  }
+
+});
+
+document.getElementById("busca").addEventListener("input", listar);
+
+listar();
+</script>
+
+</body>
+</html>
